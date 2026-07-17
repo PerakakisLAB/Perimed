@@ -1,0 +1,1174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PERIMED Sample ID Checker</title>
+<style>
+  :root {
+    --bg: #f4f7fb;
+    --card: #ffffff;
+    --text: #172033;
+    --muted: #657087;
+    --line: #dce3ee;
+    --primary: #2357d9;
+    --primary-dark: #173fa8;
+    --danger: #b42318;
+    --danger-bg: #fff1f0;
+    --danger-line: #f7b8b2;
+    --success: #087443;
+    --success-bg: #ecfdf3;
+    --success-line: #a6e3c3;
+    --warning: #8a5a00;
+    --warning-bg: #fff8e6;
+    --shadow: 0 14px 40px rgba(35, 55, 90, 0.10);
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    color: var(--text);
+    background:
+      radial-gradient(circle at 10% 0%, rgba(35, 87, 217, 0.10), transparent 30rem),
+      var(--bg);
+  }
+
+  .page {
+    width: min(1220px, calc(100% - 32px));
+    margin: 0 auto;
+    padding: 36px 0 56px;
+  }
+
+  header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 24px;
+    margin-bottom: 24px;
+  }
+
+  h1 {
+    margin: 0 0 8px;
+    font-size: clamp(1.7rem, 4vw, 2.7rem);
+    line-height: 1.08;
+    letter-spacing: -0.035em;
+  }
+
+  .subtitle {
+    margin: 0;
+    max-width: 760px;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+
+  .privacy {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 12px;
+    border: 1px solid #b9d2c4;
+    border-radius: 999px;
+    background: #effaf4;
+    color: #146c43;
+    font-size: 0.86rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .privacy::before {
+    content: "●";
+    font-size: 0.66rem;
+  }
+
+  .card {
+    background: var(--card);
+    border: 1px solid rgba(211, 220, 233, 0.9);
+    border-radius: 18px;
+    box-shadow: var(--shadow);
+  }
+
+  .upload-card {
+    padding: 22px;
+  }
+
+  .drop-zone {
+    border: 2px dashed #aab9d3;
+    border-radius: 15px;
+    padding: 34px 24px;
+    text-align: center;
+    background: #f9fbff;
+    transition: border-color .18s ease, background .18s ease, transform .18s ease;
+    cursor: pointer;
+    outline: none;
+  }
+
+  .drop-zone:hover,
+  .drop-zone:focus-visible,
+  .drop-zone.dragover {
+    border-color: var(--primary);
+    background: #f2f6ff;
+    transform: translateY(-1px);
+  }
+
+  .upload-icon {
+    width: 54px;
+    height: 54px;
+    display: grid;
+    place-items: center;
+    margin: 0 auto 12px;
+    border-radius: 15px;
+    background: #e8efff;
+    color: var(--primary);
+    font-size: 1.7rem;
+    font-weight: 900;
+  }
+
+  .drop-zone strong {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 1.06rem;
+  }
+
+  .drop-zone span {
+    color: var(--muted);
+    font-size: 0.92rem;
+  }
+
+  input[type="file"] { display: none; }
+
+  .toolbar {
+    display: none;
+    margin-top: 16px;
+    align-items: end;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .toolbar.visible { display: flex; }
+
+  label.field {
+    display: grid;
+    gap: 6px;
+    color: var(--muted);
+    font-size: 0.82rem;
+    font-weight: 700;
+  }
+
+  select, input[type="search"] {
+    min-height: 42px;
+    border: 1px solid #cbd5e3;
+    border-radius: 10px;
+    padding: 0 12px;
+    background: white;
+    color: var(--text);
+    font: inherit;
+  }
+
+  select:focus, input[type="search"]:focus {
+    outline: 3px solid rgba(35, 87, 217, 0.14);
+    border-color: var(--primary);
+  }
+
+  button {
+    min-height: 42px;
+    border: 0;
+    border-radius: 10px;
+    padding: 0 15px;
+    font: inherit;
+    font-weight: 750;
+    cursor: pointer;
+    transition: transform .12s ease, background .12s ease, opacity .12s ease;
+  }
+
+  button:hover { transform: translateY(-1px); }
+  button:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+
+  .btn-primary {
+    color: white;
+    background: var(--primary);
+  }
+
+  .btn-primary:hover { background: var(--primary-dark); }
+
+  .btn-secondary {
+    color: #25436f;
+    background: #eef3fb;
+  }
+
+  .status {
+    display: none;
+    margin-top: 18px;
+    padding: 13px 15px;
+    border-radius: 12px;
+    line-height: 1.45;
+    font-size: 0.93rem;
+  }
+
+  .status.visible { display: block; }
+  .status.info { background: #edf4ff; color: #214e9b; border: 1px solid #c8d9f7; }
+  .status.error { background: var(--danger-bg); color: var(--danger); border: 1px solid var(--danger-line); }
+  .status.success { background: var(--success-bg); color: var(--success); border: 1px solid var(--success-line); }
+
+  .results {
+    display: none;
+    margin-top: 22px;
+  }
+
+  .results.visible { display: block; }
+
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .metric {
+    padding: 17px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: white;
+  }
+
+  .metric .label {
+    color: var(--muted);
+    font-size: 0.79rem;
+    font-weight: 750;
+    text-transform: uppercase;
+    letter-spacing: .045em;
+  }
+
+  .metric .value {
+    margin-top: 6px;
+    font-size: 1.75rem;
+    line-height: 1;
+    font-weight: 850;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .metric.danger {
+    border-color: var(--danger-line);
+    background: var(--danger-bg);
+  }
+
+  .metric.danger .value { color: var(--danger); }
+
+  .metric.success {
+    border-color: var(--success-line);
+    background: var(--success-bg);
+  }
+
+  .metric.success .value { color: var(--success); }
+
+  .result-card { overflow: hidden; }
+
+  .result-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 14px;
+    padding: 17px 18px;
+    border-bottom: 1px solid var(--line);
+    flex-wrap: wrap;
+  }
+
+  .result-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .result-title h2 {
+    margin: 0;
+    font-size: 1.12rem;
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 5px 9px;
+    border-radius: 999px;
+    font-size: .78rem;
+    font-weight: 800;
+  }
+
+  .badge.bad { color: var(--danger); background: var(--danger-bg); }
+  .badge.good { color: var(--success); background: var(--success-bg); }
+
+  .actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .actions input { width: min(260px, 70vw); }
+
+  .table-wrap {
+    overflow: auto;
+    max-height: 570px;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    min-width: 940px;
+    font-size: .88rem;
+  }
+
+  th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    padding: 11px 12px;
+    text-align: left;
+    color: #526077;
+    background: #f6f8fc;
+    border-bottom: 1px solid var(--line);
+    font-size: .75rem;
+    text-transform: uppercase;
+    letter-spacing: .045em;
+    white-space: nowrap;
+  }
+
+  td {
+    padding: 11px 12px;
+    border-bottom: 1px solid #edf0f5;
+    vertical-align: top;
+  }
+
+  tr.group-start td { border-top: 2px solid #f1b6b1; }
+  tr:hover td { background: #fafcff; }
+
+  .id-cell {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-weight: 850;
+    color: var(--danger);
+    white-space: nowrap;
+  }
+
+  .row-cell {
+    font-variant-numeric: tabular-nums;
+    font-weight: 750;
+  }
+
+  .empty-state {
+    padding: 46px 22px;
+    text-align: center;
+  }
+
+  .empty-state .check {
+    display: grid;
+    place-items: center;
+    width: 58px;
+    height: 58px;
+    margin: 0 auto 12px;
+    border-radius: 50%;
+    background: var(--success-bg);
+    color: var(--success);
+    font-size: 1.9rem;
+    font-weight: 900;
+  }
+
+  .empty-state h2 { margin: 0 0 7px; }
+  .empty-state p { margin: 0; color: var(--muted); }
+
+  .details {
+    margin-top: 14px;
+    padding: 14px 16px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: #fbfcfe;
+    color: var(--muted);
+    font-size: .86rem;
+    line-height: 1.55;
+  }
+
+  .details strong { color: var(--text); }
+
+  .footnote {
+    margin: 18px 2px 0;
+    color: var(--muted);
+    font-size: .8rem;
+    line-height: 1.5;
+  }
+
+  .spinner {
+    display: inline-block;
+    width: 15px;
+    height: 15px;
+    margin-right: 7px;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    vertical-align: -2px;
+    animation: spin .7s linear infinite;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  @media (max-width: 850px) {
+    header { display: block; }
+    .privacy { margin-top: 16px; }
+    .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+
+  @media (max-width: 520px) {
+    .page { width: min(100% - 20px, 1220px); padding-top: 22px; }
+    .upload-card { padding: 13px; }
+    .drop-zone { padding: 27px 14px; }
+    .summary-grid { grid-template-columns: 1fr 1fr; }
+    .metric:last-child { grid-column: 1 / -1; }
+  }
+
+  @media print {
+    body { background: white; }
+    .page { width: 100%; padding: 0; }
+    .upload-card, .actions, .privacy, .footnote { display: none !important; }
+    .results { display: block !important; margin-top: 0; }
+    .card { box-shadow: none; border: 0; }
+    .table-wrap { max-height: none; overflow: visible; }
+    th { position: static; }
+  }
+</style>
+</head>
+<body>
+<main class="page">
+  <header>
+    <div>
+      <h1>PERIMED Sample ID Checker</h1>
+      <p class="subtitle">
+        Verify that every value in the <strong>“Proben ID”</strong> column is assigned only once.
+        The checker automatically reads the <strong>“Proben”</strong> worksheet and reports all duplicated IDs with their Excel row numbers.
+      </p>
+    </div>
+    <div class="privacy">100% local — no upload</div>
+  </header>
+
+  <section class="card upload-card">
+    <div id="dropZone" class="drop-zone" role="button" tabindex="0" aria-label="Select an Excel file">
+      <div class="upload-icon">↑</div>
+      <strong>Drop the PERIMED Excel file here</strong>
+      <span>or click to select an .xlsx / .xlsm file</span>
+      <input id="fileInput" type="file" accept=".xlsx,.xlsm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel.sheet.macroEnabled.12">
+    </div>
+
+    <div id="toolbar" class="toolbar">
+      <label class="field">
+        Worksheet
+        <select id="sheetSelect"></select>
+      </label>
+      <button id="reanalyzeBtn" class="btn-primary" type="button">Check selected sheet</button>
+      <button id="chooseAnotherBtn" class="btn-secondary" type="button">Choose another file</button>
+    </div>
+
+    <div id="status" class="status" role="status" aria-live="polite"></div>
+  </section>
+
+  <section id="results" class="results">
+    <div id="summaryGrid" class="summary-grid"></div>
+
+    <article id="duplicateCard" class="card result-card">
+      <div class="result-head">
+        <div class="result-title">
+          <h2 id="resultHeading">Duplicate Sample IDs</h2>
+          <span id="resultBadge" class="badge bad"></span>
+        </div>
+        <div class="actions">
+          <input id="searchInput" type="search" placeholder="Filter results…" aria-label="Filter duplicate results">
+          <button id="copyBtn" class="btn-secondary" type="button">Copy report</button>
+          <button id="csvBtn" class="btn-secondary" type="button">Download CSV</button>
+          <button id="printBtn" class="btn-secondary" type="button">Print</button>
+        </div>
+      </div>
+      <div id="tableArea"></div>
+    </article>
+
+    <div id="analysisDetails" class="details"></div>
+  </section>
+
+  <p class="footnote">
+    Matching is case-insensitive and ignores whitespace in Sample IDs, so hidden spaces or capitalization differences are also detected.
+    Empty Sample ID cells are counted but are not treated as duplicates.
+  </p>
+</main>
+
+<script>
+"use strict";
+
+/*
+  Dependency-free local XLSX reader.
+  It reads the ZIP container with browser APIs and parses the XML parts needed
+  for worksheet values. Files never leave the user's browser.
+*/
+
+const state = {
+  file: null,
+  archive: null,
+  sheets: [],
+  sharedStrings: null,
+  currentAnalysis: null
+};
+
+const els = {
+  dropZone: document.getElementById("dropZone"),
+  fileInput: document.getElementById("fileInput"),
+  toolbar: document.getElementById("toolbar"),
+  sheetSelect: document.getElementById("sheetSelect"),
+  reanalyzeBtn: document.getElementById("reanalyzeBtn"),
+  chooseAnotherBtn: document.getElementById("chooseAnotherBtn"),
+  status: document.getElementById("status"),
+  results: document.getElementById("results"),
+  summaryGrid: document.getElementById("summaryGrid"),
+  duplicateCard: document.getElementById("duplicateCard"),
+  resultHeading: document.getElementById("resultHeading"),
+  resultBadge: document.getElementById("resultBadge"),
+  tableArea: document.getElementById("tableArea"),
+  searchInput: document.getElementById("searchInput"),
+  copyBtn: document.getElementById("copyBtn"),
+  csvBtn: document.getElementById("csvBtn"),
+  printBtn: document.getElementById("printBtn"),
+  analysisDetails: document.getElementById("analysisDetails")
+};
+
+function setStatus(message, kind = "info", loading = false) {
+  els.status.className = `status visible ${kind}`;
+  els.status.innerHTML = `${loading ? '<span class="spinner"></span>' : ''}${escapeHtml(message)}`;
+}
+
+function clearStatus() {
+  els.status.className = "status";
+  els.status.textContent = "";
+}
+
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#039;");
+}
+
+function normalizePath(path) {
+  const parts = [];
+  for (const part of String(path).replaceAll("\\", "/").split("/")) {
+    if (!part || part === ".") continue;
+    if (part === "..") parts.pop();
+    else parts.push(part);
+  }
+  return parts.join("/");
+}
+
+function resolvePath(baseFile, target) {
+  if (target.startsWith("/")) return normalizePath(target.slice(1));
+  const baseDir = baseFile.includes("/") ? baseFile.slice(0, baseFile.lastIndexOf("/") + 1) : "";
+  return normalizePath(baseDir + target);
+}
+
+function readUint16(view, offset) {
+  return view.getUint16(offset, true);
+}
+
+function readUint32(view, offset) {
+  return view.getUint32(offset, true);
+}
+
+class ZipArchive {
+  constructor(buffer) {
+    this.buffer = buffer;
+    this.view = new DataView(buffer);
+    this.bytes = new Uint8Array(buffer);
+    this.decoder = new TextDecoder("utf-8");
+    this.entries = new Map();
+    this.parseCentralDirectory();
+  }
+
+  parseCentralDirectory() {
+    const EOCD = 0x06054b50;
+    const CENTRAL = 0x02014b50;
+    const min = Math.max(0, this.bytes.length - 65557);
+    let eocd = -1;
+
+    for (let i = this.bytes.length - 22; i >= min; i--) {
+      if (readUint32(this.view, i) === EOCD) {
+        eocd = i;
+        break;
+      }
+    }
+    if (eocd < 0) throw new Error("The selected file is not a valid XLSX ZIP container.");
+
+    const entryCount = readUint16(this.view, eocd + 10);
+    const centralOffset = readUint32(this.view, eocd + 16);
+    let p = centralOffset;
+
+    for (let i = 0; i < entryCount; i++) {
+      if (readUint32(this.view, p) !== CENTRAL) {
+        throw new Error("Invalid XLSX central directory.");
+      }
+      const flags = readUint16(this.view, p + 8);
+      const method = readUint16(this.view, p + 10);
+      const compressedSize = readUint32(this.view, p + 20);
+      const uncompressedSize = readUint32(this.view, p + 24);
+      const nameLen = readUint16(this.view, p + 28);
+      const extraLen = readUint16(this.view, p + 30);
+      const commentLen = readUint16(this.view, p + 32);
+      const localOffset = readUint32(this.view, p + 42);
+      const nameBytes = this.bytes.slice(p + 46, p + 46 + nameLen);
+      const name = normalizePath(this.decoder.decode(nameBytes));
+
+      this.entries.set(name, {
+        name, flags, method, compressedSize, uncompressedSize, localOffset
+      });
+      p += 46 + nameLen + extraLen + commentLen;
+    }
+  }
+
+  has(path) {
+    return this.entries.has(normalizePath(path));
+  }
+
+  async getBytes(path) {
+    path = normalizePath(path);
+    const entry = this.entries.get(path);
+    if (!entry) throw new Error(`Missing XLSX part: ${path}`);
+
+    const LOCAL = 0x04034b50;
+    const p = entry.localOffset;
+    if (readUint32(this.view, p) !== LOCAL) throw new Error(`Invalid local ZIP header: ${path}`);
+
+    const nameLen = readUint16(this.view, p + 26);
+    const extraLen = readUint16(this.view, p + 28);
+    const dataStart = p + 30 + nameLen + extraLen;
+    const compressed = this.bytes.slice(dataStart, dataStart + entry.compressedSize);
+
+    if (entry.method === 0) return compressed;
+    if (entry.method !== 8) throw new Error(`Unsupported ZIP compression method ${entry.method}.`);
+
+    if (typeof DecompressionStream === "undefined") {
+      throw new Error("This browser cannot decompress XLSX files locally. Please open the checker in a current version of Chrome, Edge, Firefox, or Safari.");
+    }
+
+    let stream;
+    try {
+      stream = new Blob([compressed]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+    } catch (err) {
+      throw new Error("Your browser does not support raw DEFLATE decompression required for XLSX files.");
+    }
+    return new Uint8Array(await new Response(stream).arrayBuffer());
+  }
+
+  async getText(path) {
+    const bytes = await this.getBytes(path);
+    return new TextDecoder("utf-8").decode(bytes);
+  }
+}
+
+function parseXml(text, partName) {
+  const doc = new DOMParser().parseFromString(text, "application/xml");
+  const error = doc.querySelector("parsererror");
+  if (error) throw new Error(`Could not parse ${partName}.`);
+  return doc;
+}
+
+function relationshipMap(doc) {
+  const map = new Map();
+  for (const rel of doc.getElementsByTagName("Relationship")) {
+    map.set(rel.getAttribute("Id"), rel.getAttribute("Target"));
+  }
+  return map;
+}
+
+async function findWorkbookPart(archive) {
+  if (archive.has("xl/workbook.xml")) return "xl/workbook.xml";
+
+  if (archive.has("_rels/.rels")) {
+    const rootRels = parseXml(await archive.getText("_rels/.rels"), "_rels/.rels");
+    for (const rel of rootRels.getElementsByTagName("Relationship")) {
+      const type = rel.getAttribute("Type") || "";
+      if (type.endsWith("/officeDocument")) {
+        return normalizePath(rel.getAttribute("Target") || "");
+      }
+    }
+  }
+  throw new Error("Workbook metadata was not found in this XLSX file.");
+}
+
+function relsPathFor(partPath) {
+  const slash = partPath.lastIndexOf("/");
+  const dir = slash >= 0 ? partPath.slice(0, slash + 1) : "";
+  const file = slash >= 0 ? partPath.slice(slash + 1) : partPath;
+  return `${dir}_rels/${file}.rels`;
+}
+
+async function loadWorkbookMetadata(archive) {
+  const workbookPath = await findWorkbookPart(archive);
+  const workbookDoc = parseXml(await archive.getText(workbookPath), workbookPath);
+  const relsPath = relsPathFor(workbookPath);
+  const relsDoc = parseXml(await archive.getText(relsPath), relsPath);
+  const rels = relationshipMap(relsDoc);
+
+  const sheets = [];
+  for (const sheet of workbookDoc.getElementsByTagName("sheet")) {
+    const name = sheet.getAttribute("name") || "Unnamed sheet";
+    const rid =
+      sheet.getAttribute("r:id") ||
+      sheet.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships", "id");
+    const target = rels.get(rid);
+    if (target) {
+      sheets.push({ name, path: resolvePath(workbookPath, target) });
+    }
+  }
+  if (!sheets.length) throw new Error("No worksheets were found.");
+  return { workbookPath, sheets, rels };
+}
+
+async function loadSharedStrings(archive, workbookPath, rels) {
+  for (const [id, target] of rels) {
+    const lower = String(target).toLowerCase();
+    if (lower.includes("sharedstrings")) {
+      const path = resolvePath(workbookPath, target);
+      if (!archive.has(path)) continue;
+      const doc = parseXml(await archive.getText(path), path);
+      return Array.from(doc.getElementsByTagName("si"), si => si.textContent || "");
+    }
+  }
+  if (archive.has("xl/sharedStrings.xml")) {
+    const doc = parseXml(await archive.getText("xl/sharedStrings.xml"), "xl/sharedStrings.xml");
+    return Array.from(doc.getElementsByTagName("si"), si => si.textContent || "");
+  }
+  return [];
+}
+
+function columnIndexFromRef(ref) {
+  const match = String(ref || "").match(/^([A-Z]+)/i);
+  if (!match) return -1;
+  let n = 0;
+  for (const ch of match[1].toUpperCase()) n = n * 26 + ch.charCodeAt(0) - 64;
+  return n - 1;
+}
+
+function columnLetter(index) {
+  let n = index + 1;
+  let out = "";
+  while (n > 0) {
+    const r = (n - 1) % 26;
+    out = String.fromCharCode(65 + r) + out;
+    n = Math.floor((n - 1) / 26);
+  }
+  return out;
+}
+
+function parseCell(cell, sharedStrings) {
+  const type = cell.getAttribute("t") || "";
+  if (type === "inlineStr") {
+    const inline = cell.getElementsByTagName("is")[0];
+    return inline ? inline.textContent || "" : "";
+  }
+
+  const valueNode = cell.getElementsByTagName("v")[0];
+  const value = valueNode ? valueNode.textContent || "" : "";
+  if (type === "s") return sharedStrings[Number(value)] ?? "";
+  if (type === "b") return value === "1" ? "TRUE" : "FALSE";
+  return value;
+}
+
+async function parseWorksheet(archive, sheetPath, sharedStrings) {
+  const doc = parseXml(await archive.getText(sheetPath), sheetPath);
+  const result = [];
+
+  for (const row of doc.getElementsByTagName("row")) {
+    const excelRow = Number(row.getAttribute("r")) || (result.length + 1);
+    const cells = [];
+    for (const cell of row.getElementsByTagName("c")) {
+      const index = columnIndexFromRef(cell.getAttribute("r"));
+      if (index >= 0) cells[index] = parseCell(cell, sharedStrings);
+    }
+    result.push({ excelRow, cells });
+  }
+  return result;
+}
+
+function headerKey(value) {
+  return String(value ?? "")
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, "");
+}
+
+function findHeader(rows) {
+  const idKeys = new Set([
+    "probenid", "probeid", "sampleid", "sampleidentifier", "probenidentifier"
+  ]);
+  const scan = rows.slice(0, 80);
+
+  for (const row of scan) {
+    for (let col = 0; col < row.cells.length; col++) {
+      if (idKeys.has(headerKey(row.cells[col]))) {
+        return { row, idColumn: col };
+      }
+    }
+  }
+  throw new Error('The column “Proben ID” could not be found in the first 80 worksheet rows.');
+}
+
+function findColumn(headers, candidates) {
+  const wanted = new Set(candidates);
+  for (let i = 0; i < headers.length; i++) {
+    if (wanted.has(headerKey(headers[i]))) return i;
+  }
+  return -1;
+}
+
+function normalizeSampleId(value) {
+  return String(value ?? "").replace(/\s+/g, "").toUpperCase();
+}
+
+function displayValue(row, index) {
+  return index >= 0 ? String(row.cells[index] ?? "").trim() : "";
+}
+
+function analyzeRows(rows, sheetName) {
+  const header = findHeader(rows);
+  const headers = header.row.cells;
+  const studyCol = findColumn(headers, ["studienid", "studyid", "patientid", "participantid"]);
+  const typeCol = findColumn(headers, ["probenart", "sampletype", "specimentype"]);
+  const collectionCol = findColumn(headers, ["entnahmedatum", "collectiondate", "collectiondatetime", "entnahmezeit"]);
+  const aliquotCol = findColumn(headers, ["aliquotierungsdatum", "aliquotdate", "aliquotingdate"]);
+
+  const dataRows = rows.filter(r => r.excelRow > header.row.excelRow);
+  const groups = new Map();
+  let blankIds = 0;
+  let populatedIds = 0;
+
+  for (const row of dataRows) {
+    const original = String(row.cells[header.idColumn] ?? "").trim();
+    const normalized = normalizeSampleId(original);
+    const hasOtherData = row.cells.some(v => String(v ?? "").trim() !== "");
+    if (!hasOtherData) continue;
+
+    if (!normalized) {
+      blankIds++;
+      continue;
+    }
+
+    populatedIds++;
+    if (!groups.has(normalized)) groups.set(normalized, []);
+    groups.get(normalized).push({
+      normalizedId: normalized,
+      originalId: original,
+      excelRow: row.excelRow,
+      studyId: displayValue(row, studyCol),
+      sampleType: displayValue(row, typeCol),
+      collectionTime: displayValue(row, collectionCol),
+      aliquotTime: displayValue(row, aliquotCol)
+    });
+  }
+
+  const duplicateGroups = Array.from(groups.entries())
+    .filter(([, items]) => items.length > 1)
+    .map(([id, items]) => ({ id, items }))
+    .sort((a, b) => a.id.localeCompare(b.id, undefined, { numeric: true }));
+
+  const occurrences = [];
+  for (const group of duplicateGroups) {
+    group.items
+      .sort((a, b) => a.excelRow - b.excelRow)
+      .forEach((item, index) => occurrences.push({
+        ...item,
+        duplicateCount: group.items.length,
+        occurrence: index + 1,
+        groupStart: index === 0
+      }));
+  }
+
+  return {
+    sheetName,
+    headerRow: header.row.excelRow,
+    idColumn: header.idColumn,
+    idHeader: headers[header.idColumn],
+    dataRowCount: dataRows.filter(r => r.cells.some(v => String(v ?? "").trim() !== "")).length,
+    populatedIds,
+    blankIds,
+    uniqueIds: groups.size,
+    duplicateIdCount: duplicateGroups.length,
+    duplicateRowCount: occurrences.length,
+    extraAssignments: occurrences.length - duplicateGroups.length,
+    duplicateGroups,
+    occurrences,
+    columns: { studyCol, typeCol, collectionCol, aliquotCol }
+  };
+}
+
+function metric(label, value, kind = "") {
+  return `<div class="metric ${kind}">
+    <div class="label">${escapeHtml(label)}</div>
+    <div class="value">${escapeHtml(value)}</div>
+  </div>`;
+}
+
+function renderAnalysis(analysis) {
+  state.currentAnalysis = analysis;
+  els.results.classList.add("visible");
+
+  const ok = analysis.duplicateIdCount === 0;
+  els.summaryGrid.innerHTML = [
+    metric("Data rows", analysis.dataRowCount),
+    metric("Filled IDs", analysis.populatedIds),
+    metric("Unique IDs", analysis.uniqueIds),
+    metric("Duplicate IDs", analysis.duplicateIdCount, ok ? "success" : "danger"),
+    metric("Affected rows", analysis.duplicateRowCount, ok ? "success" : "danger")
+  ].join("");
+
+  if (ok) {
+    els.resultHeading.textContent = "Uniqueness check";
+    els.resultBadge.className = "badge good";
+    els.resultBadge.textContent = "PASSED";
+    els.tableArea.innerHTML = `
+      <div class="empty-state">
+        <div class="check">✓</div>
+        <h2>No duplicate Sample IDs found</h2>
+        <p>Every non-empty value in the “${escapeHtml(analysis.idHeader)}” column occurs only once.</p>
+      </div>`;
+    els.searchInput.style.display = "none";
+    els.copyBtn.disabled = true;
+    els.csvBtn.disabled = true;
+  } else {
+    els.resultHeading.textContent = "Duplicate Sample IDs";
+    els.resultBadge.className = "badge bad";
+    els.resultBadge.textContent = `${analysis.duplicateIdCount} FOUND`;
+    els.searchInput.style.display = "";
+    els.copyBtn.disabled = false;
+    els.csvBtn.disabled = false;
+    renderTable(analysis.occurrences);
+  }
+
+  const knownIssue = analysis.duplicateGroups.find(g => g.id === "BBD700056034");
+  const knownText = knownIssue
+    ? `<br><strong>Known PERIMED-015 issue detected:</strong> BBD700056034 is present in Excel rows ${knownIssue.items.map(x => x.excelRow).join(" and ")}.`
+    : "";
+
+  els.analysisDetails.innerHTML = `
+    <strong>File:</strong> ${escapeHtml(state.file?.name || "")}
+    &nbsp;·&nbsp; <strong>Worksheet:</strong> ${escapeHtml(analysis.sheetName)}
+    &nbsp;·&nbsp; <strong>Header row:</strong> ${analysis.headerRow}
+    &nbsp;·&nbsp; <strong>ID column:</strong> ${columnLetter(analysis.idColumn)} (“${escapeHtml(analysis.idHeader)}”)
+    &nbsp;·&nbsp; <strong>Empty ID cells:</strong> ${analysis.blankIds}
+    ${knownText}
+  `;
+
+  setStatus(
+    ok
+      ? `Check complete: no duplicated non-empty Sample IDs were found in “${analysis.sheetName}”.`
+      : `Check complete: ${analysis.duplicateIdCount} duplicated Sample ID(s) found across ${analysis.duplicateRowCount} rows.`,
+    ok ? "success" : "error"
+  );
+}
+
+function renderTable(rows) {
+  const body = rows.map(row => `
+    <tr class="${row.groupStart ? "group-start" : ""}">
+      <td class="id-cell">${escapeHtml(row.normalizedId)}</td>
+      <td>${row.occurrence} of ${row.duplicateCount}</td>
+      <td class="row-cell">${row.excelRow}</td>
+      <td>${escapeHtml(row.studyId)}</td>
+      <td>${escapeHtml(row.sampleType)}</td>
+      <td>${escapeHtml(row.collectionTime)}</td>
+      <td>${escapeHtml(row.aliquotTime)}</td>
+      <td>${escapeHtml(row.originalId)}</td>
+    </tr>`).join("");
+
+  els.tableArea.innerHTML = `
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Duplicate ID</th>
+            <th>Occurrence</th>
+            <th>Excel row</th>
+            <th>Study ID</th>
+            <th>Sample type</th>
+            <th>Collection date/time</th>
+            <th>Aliquot date/time</th>
+            <th>Original cell value</th>
+          </tr>
+        </thead>
+        <tbody>${body}</tbody>
+      </table>
+    </div>`;
+}
+
+function filteredOccurrences() {
+  const analysis = state.currentAnalysis;
+  if (!analysis) return [];
+  const q = els.searchInput.value.trim().toLowerCase();
+  if (!q) return analysis.occurrences;
+  return analysis.occurrences.filter(row =>
+    [
+      row.normalizedId, row.originalId, row.excelRow, row.studyId,
+      row.sampleType, row.collectionTime, row.aliquotTime
+    ].some(v => String(v ?? "").toLowerCase().includes(q))
+  );
+}
+
+function reportRows() {
+  const analysis = state.currentAnalysis;
+  if (!analysis) return [];
+  return analysis.occurrences.map(row => ({
+    "Duplicate ID": row.normalizedId,
+    "Occurrence": `${row.occurrence} of ${row.duplicateCount}`,
+    "Excel row": row.excelRow,
+    "Study ID": row.studyId,
+    "Sample type": row.sampleType,
+    "Collection date/time": row.collectionTime,
+    "Aliquot date/time": row.aliquotTime,
+    "Original cell value": row.originalId
+  }));
+}
+
+function csvEscape(value) {
+  const text = String(value ?? "");
+  return `"${text.replaceAll('"', '""')}"`;
+}
+
+function downloadCsv() {
+  const rows = reportRows();
+  if (!rows.length) return;
+  const headers = Object.keys(rows[0]);
+  const lines = [
+    headers.map(csvEscape).join(";"),
+    ...rows.map(row => headers.map(h => csvEscape(row[h])).join(";"))
+  ];
+  const blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  const base = (state.file?.name || "PERIMED").replace(/\.[^.]+$/, "");
+  a.href = url;
+  a.download = `${base}_duplicate_sample_IDs.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+async function copyReport() {
+  const rows = reportRows();
+  if (!rows.length) return;
+  const headers = Object.keys(rows[0]);
+  const text = [
+    headers.join("\t"),
+    ...rows.map(row => headers.map(h => String(row[h] ?? "")).join("\t"))
+  ].join("\n");
+  try {
+    await navigator.clipboard.writeText(text);
+    const old = els.copyBtn.textContent;
+    els.copyBtn.textContent = "Copied";
+    setTimeout(() => { els.copyBtn.textContent = old; }, 1300);
+  } catch {
+    const area = document.createElement("textarea");
+    area.value = text;
+    document.body.appendChild(area);
+    area.select();
+    document.execCommand("copy");
+    area.remove();
+  }
+}
+
+async function analyzeSelectedSheet() {
+  const selected = state.sheets.find(s => s.name === els.sheetSelect.value);
+  if (!selected) return;
+
+  els.reanalyzeBtn.disabled = true;
+  setStatus(`Reading worksheet “${selected.name}”…`, "info", true);
+  await new Promise(resolve => setTimeout(resolve, 20));
+
+  try {
+    const rows = await parseWorksheet(state.archive, selected.path, state.sharedStrings);
+    const analysis = analyzeRows(rows, selected.name);
+    renderAnalysis(analysis);
+  } catch (error) {
+    els.results.classList.remove("visible");
+    setStatus(error.message || String(error), "error");
+  } finally {
+    els.reanalyzeBtn.disabled = false;
+  }
+}
+
+async function loadFile(file) {
+  if (!file) return;
+  if (!/\.(xlsx|xlsm)$/i.test(file.name)) {
+    setStatus("Please select an .xlsx or .xlsm file. Legacy .xls files are not supported by this local checker.", "error");
+    return;
+  }
+
+  state.file = file;
+  state.archive = null;
+  state.sheets = [];
+  state.sharedStrings = null;
+  state.currentAnalysis = null;
+  els.results.classList.remove("visible");
+  els.toolbar.classList.remove("visible");
+  setStatus(`Opening ${file.name}…`, "info", true);
+
+  try {
+    const buffer = await file.arrayBuffer();
+    state.archive = new ZipArchive(buffer);
+    const metadata = await loadWorkbookMetadata(state.archive);
+    state.sheets = metadata.sheets;
+    state.sharedStrings = await loadSharedStrings(state.archive, metadata.workbookPath, metadata.rels);
+
+    els.sheetSelect.innerHTML = state.sheets
+      .map(s => `<option value="${escapeHtml(s.name)}">${escapeHtml(s.name)}</option>`)
+      .join("");
+
+    const preferred = state.sheets.find(s => headerKey(s.name) === "proben") || state.sheets[0];
+    els.sheetSelect.value = preferred.name;
+    els.toolbar.classList.add("visible");
+    await analyzeSelectedSheet();
+  } catch (error) {
+    setStatus(error.message || String(error), "error");
+  }
+}
+
+els.dropZone.addEventListener("click", () => els.fileInput.click());
+els.dropZone.addEventListener("keydown", event => {
+  if (event.key === "Enter" || event.key === " ") {
+    event.preventDefault();
+    els.fileInput.click();
+  }
+});
+els.fileInput.addEventListener("change", event => loadFile(event.target.files[0]));
+els.chooseAnotherBtn.addEventListener("click", () => {
+  els.fileInput.value = "";
+  els.fileInput.click();
+});
+els.reanalyzeBtn.addEventListener("click", analyzeSelectedSheet);
+els.sheetSelect.addEventListener("change", analyzeSelectedSheet);
+els.searchInput.addEventListener("input", () => renderTable(filteredOccurrences()));
+els.csvBtn.addEventListener("click", downloadCsv);
+els.copyBtn.addEventListener("click", copyReport);
+els.printBtn.addEventListener("click", () => window.print());
+
+for (const eventName of ["dragenter", "dragover"]) {
+  els.dropZone.addEventListener(eventName, event => {
+    event.preventDefault();
+    els.dropZone.classList.add("dragover");
+  });
+}
+for (const eventName of ["dragleave", "drop"]) {
+  els.dropZone.addEventListener(eventName, event => {
+    event.preventDefault();
+    els.dropZone.classList.remove("dragover");
+  });
+}
+els.dropZone.addEventListener("drop", event => {
+  const file = event.dataTransfer.files[0];
+  loadFile(file);
+});
+</script>
+</body>
+</html>
